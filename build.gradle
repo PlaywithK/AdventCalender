@@ -71,12 +71,23 @@ java {
 }
 
 jar {
-	inputs.property "archivesName", project.base.archivesName
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+	from(sourceSets.main.output)
+
+	from {
+		configurations.modImplementation
+				.filter { it.name.contains("snakeyaml") } // nur SnakeYAML
+				.collect { it.isDirectory() ? it : zipTree(it) }
+	}
 
 	from("LICENSE") {
-		rename { "${it}_${inputs.properties.archivesName}"}
+		rename { "${it}_${project.base.archivesName}" }
 	}
 }
+
+
+
 
 // configure the maven publication
 publishing {

@@ -4,9 +4,9 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+
+import java.util.*;
+
 import net.minecraft.network.PacketByteBuf;
 import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -48,13 +48,30 @@ public class AdventScreen extends Screen {
             int x = startX + col * (buttonWidth + padding);
             int y = startY + row * (buttonHeight + padding);
 
-            int doorNumber = doors.get(i); // zufällige Nummer
+            int doorNumber = doors.get(i);
 
-            addDrawableChild(ButtonWidget.builder(Text.of(String.valueOf(doorNumber)), btn -> {
-                onDoorClicked(doorNumber);
-            }).dimensions(x, y, buttonWidth, buttonHeight).build());
+            ButtonWidget button = ButtonWidget.builder(Text.of(String.valueOf(doorNumber)), btn -> {
+                        onDoorClicked(doorNumber);
+                    }).dimensions(x, y, buttonWidth, buttonHeight)
+                    .build();
+
+            // Deaktivieren, wenn schon geöffnet
+            if (openedDoors.contains(doorNumber)) {
+                button.active = false;
+            }
+
+            addDrawableChild(button);
         }
+
     }
+
+    private static final Set<Integer> openedDoors = new HashSet<>();
+
+    public static void setOpenedDoors(Set<Integer> doors) {
+        openedDoors.clear();
+        openedDoors.addAll(doors);
+    }
+
 
     private void onDoorClicked(int number) {
         System.out.println("Türchen " + number + " geöffnet!");
@@ -63,7 +80,10 @@ public class AdventScreen extends Screen {
         buf.writeInt(number);
 
         ClientPlayNetworking.send(AdventNetworking.OPEN_ADVENT_SCREEN, buf);
+
+        MinecraftClient.getInstance().setScreen(null);
     }
+
 
 
     @Override
@@ -76,5 +96,14 @@ public class AdventScreen extends Screen {
     @Override
     public boolean shouldPause() {
         return false;
+    }
+
+    public void updateButtons() {
+        for (var child : this.children()) {
+            if (child instanceof ButtonWidget button) {
+                int doorNumber = Integer.parseInt(button.getMessage().getString());
+                button.active = !openedDoors.contains(doorNumber);
+            }
+        }
     }
 }
